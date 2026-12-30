@@ -1,0 +1,80 @@
+name: CoolMan CE Docker trial
+on:
+  pull_request:
+    branches: [coolman-chatwoot]
+permissions:
+  contents: read
+concurrency:
+  group: coolman-ce-trial-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      REVISION: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Build Community Edition for linux/amd64
+        run: |
+          set -euo pipefail
+          test "$(cat VERSION_CW)" = 4.20.3
+          printf '\nenterprise\nspec/enterprise\n' >> .dockerignore
+          printf '\nENV CW_EDITION="ce"\n' >> docker/Dockerfile
+          image="coolman-chatwoot:4.20.3-v1-ce-${REVISION:0:12}"
+          echo "TRIAL_IMAGE=$image" >> "$GITHUB_ENV"
+          docker build -f docker/Dockerfile --label "org.opencontainers.image.revision=$REVISION" \
+            --build-arg NODE_OPTIONS="--max-old-space-size=5376 --openssl-legacy-provider" -t "$image" .
+          test "$(docker run --rm --network none --entrypoint cat "$image" /app/.git_sha)" = "$REVISION"
+          docker run --rm --network none --entrypoint sh "$image" -ec '
+            test "$CW_EDITION" = ce && test "$RAILS_ENV" = production && test ! -d /app/enterprise
+            test -s /app/public/vite/.vite/manifest.json && test -s /app/public/packs/js/sdk.js'
+
+      - name: Upgrade a synthetic 4.20.3 database and start the app and worker
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          cp "$GITHUB_WORKSPACE/docs/coolman/compose.trial.yaml" .
+          for key in POSTGRES_PASSWORD REDIS_PASSWORD ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT SECRET_KEY_BASE; do
+            printf '%s=%s\n' "$key" "$(openssl rand -hex 32)"
+          done > trial.env
+          trial() { docker compose -p cwtrial --env-file trial.env -f compose.trial.yaml "$@"; }
+          trial up -d --wait postgres redis
+          baseline=chatwoot/chatwoot:v4.20.3-ce
+          docker pull "$baseline"
+          TRIAL_IMAGE="$baseline" trial run --rm -T --no-deps rails bundle exec rails db:chatwoot_prepare
+          TRIAL_IMAGE="$baseline" trial run --rm -T --no-deps rails bundle exec rails runner \
+            'Account.create!(name: "Trial fixture"); File.write("/app/storage/trial.txt", "fixture")'
+          trial run --rm -T --no-deps rails bundle exec rails db:migrate
+          trial run --rm -T --no-deps rails bundle exec rails db:abort_if_pending_migrations
+          trial up -d --no-deps rails sidekiq
+          curl -fsS --retry 24 --retry-all-errors --retry-delay 5 http://127.0.0.1:14320/health
+          trial exec -T rails bundle exec rails runner '
+            require "sidekiq/api"
+            abort unless Rails.env.production? && !ChatwootApp.enterprise?
+            abort unless Account.exists?(name: "Trial fixture") && File.read("/app/storage/trial.txt") == "fixture"
+            abort unless ActiveRecord::Base.connection.current_database == "cwtrial"
+            abort unless ZadarmaCall.table_exists? && ZadarmaExtension.column_names.include?("starts_at")
+            abort unless 30.times.any? { Sidekiq::ProcessSet.new.size.positive? || (sleep 1; false) }'
+
+      - name: Save verified image
+        run: |
+          cd "$RUNNER_TEMP"
+          docker image save "$TRIAL_IMAGE" | gzip -1 > coolman-ce.tar.gz
+          sha256sum coolman-ce.tar.gz > coolman-ce.tar.gz.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coolman-ce-${{ env.REVISION }}-linux-amd64
+          path: |
+            ${{ runner.temp }}/coolman-ce.tar.gz
+            ${{ runner.temp }}/coolman-ce.tar.gz.sha256
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
