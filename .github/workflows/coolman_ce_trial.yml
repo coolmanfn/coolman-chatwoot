@@ -33,6 +33,7 @@ jobs:
           test "$(docker run --rm --network none --entrypoint cat "$image" /app/.git_sha)" = "$REVISION"
           docker run --rm --network none --entrypoint sh "$image" -ec '
             test "$CW_EDITION" = ce && test "$RAILS_ENV" = production && test ! -d /app/enterprise
+            test -d /app/tmp/pids && test -w /app/tmp/pids
             test -s /app/public/vite/.vite/manifest.json && test -s /app/public/packs/js/sdk.js'
 
       - name: Upgrade a synthetic 4.20.3 database and start the app and worker
@@ -67,6 +68,7 @@ jobs:
 
       - name: Save verified image
         run: |
+          set -euo pipefail
           cd "$RUNNER_TEMP"
           docker image save "$TRIAL_IMAGE" | gzip -1 > coolman-ce.tar.gz
           sha256sum coolman-ce.tar.gz > coolman-ce.tar.gz.sha256
