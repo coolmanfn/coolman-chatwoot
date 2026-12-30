@@ -1,4 +1,5 @@
 <script setup>
+import ParticipationReport from './ParticipationReport.vue';
 import OverviewReportFilters from './OverviewReportFilters.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { formatTime } from '@chatwoot/utils';
@@ -11,7 +12,7 @@ import {
   createColumnHelper,
   getCoreRowModel,
 } from '@tanstack/vue-table';
-import { computed, onMounted, ref, h } from 'vue';
+import { computed, ref, h } from 'vue';
 
 const props = defineProps({
   type: {
@@ -154,8 +155,6 @@ const fetchAllData = () => {
   fetchReportsWithRetry();
 };
 
-onMounted(() => fetchAllData());
-
 const onFilterChange = updatedFilter => {
   from.value = updatedFilter.from;
   to.value = updatedFilter.to;
@@ -206,6 +205,12 @@ defineExpose({ downloadReports });
   <OverviewReportFilters
     :disabled="isLoading"
     @filter-change="onFilterChange"
+  />
+  <ParticipationReport
+    v-if="from && to && ['agent', 'inbox'].includes(type)"
+    :from="from"
+    :to="to"
+    :type="type"
   />
   <div
     class="relative flex-1 overflow-auto px-2 py-2 mt-5 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2"

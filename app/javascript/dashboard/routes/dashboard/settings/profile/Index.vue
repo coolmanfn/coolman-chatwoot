@@ -66,7 +66,6 @@ export default {
       name: '',
       displayName: '',
       email: '',
-      messageSignature: '',
       hotKeys: [
         {
           key: 'enter',
@@ -134,7 +133,6 @@ export default {
       this.email = this.currentUser.email;
       this.avatarUrl = this.currentUser.avatar_url;
       this.displayName = this.currentUser.display_name;
-      this.messageSignature = this.currentUser.message_signature;
     },
     async dispatchUpdate(payload, successMessage, errorMessage) {
       let alertMessage = '';
@@ -175,8 +173,13 @@ export default {
 
       if (hasEmailChanged && success) clearCookiesOnLogout();
     },
-    async updateSignature(signature) {
-      const payload = { message_signature: signature };
+    async updateSignature(signature, inboxIdentity) {
+      const payload = inboxIdentity
+        ? { inboxIdentity }
+        : {
+            message_signature: signature,
+            displayName: this.currentUser.display_name,
+          };
       let successMessage = this.$t(
         'PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.API_SUCCESS'
       );
@@ -279,7 +282,7 @@ export default {
       :description="$t('PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.NOTE')"
     >
       <MessageSignature
-        :message-signature="messageSignature"
+        :message-signature="currentUser.message_signature"
         @update-signature="updateSignature"
       />
     </SectionLayout>

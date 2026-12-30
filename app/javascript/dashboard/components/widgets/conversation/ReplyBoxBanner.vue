@@ -27,11 +27,19 @@ const { t } = useI18n();
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
 
+const activeFolder = useMapGetter('customViews/getActiveConversationFolder');
+const isSharedUnassigned = computed(
+  () =>
+    activeFolder.value?.is_owner === false &&
+    !currentChat.value?.meta?.assignee &&
+    currentChat.value?.status === wootConstants.STATUS_TYPE.OPEN
+);
+
 const assignedAgent = computed(() => currentChat.value?.meta?.assignee);
 
 const showSelfAssignBanner = computed(
   () =>
-    props.message !== '' &&
+    (props.message !== '' || isSharedUnassigned.value) &&
     !props.isOnPrivateNote &&
     (!assignedAgent.value || assignedAgent.value.id !== currentUser.value?.id)
 );

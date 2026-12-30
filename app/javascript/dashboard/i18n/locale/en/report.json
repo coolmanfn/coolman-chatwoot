@@ -840,6 +840,32 @@
       "VIEW_DETAILS": "View Details"
     }
   },
+  "PARTICIPATION_REPORT": {
+    "TREND": "Trends and period totals",
+    "ALL_AGENTS": "All agents",
+    "ALL_INBOXES": "All inboxes",
+    "PERIOD_HINT": "Select a metric to see its trend in your local time. Weeks start on Monday. Only selected dates are included. Each conversation counts once per period and once per time bucket.",
+    "TITLE": "Participation",
+    "AGENT": "Public outgoing messages and distinct conversations by message author, across all hours.",
+    "INBOX": "Public outgoing messages and distinct conversations by inbox, including automated replies, across all hours.",
+    "OUTGOING": "Outgoing messages",
+    "UNIQUE": "Unique conversations",
+    "ANSWERED": "Answered incoming calls (Twilio / WhatsApp)",
+    "NOT_APPLICABLE": "—",
+    "ZD_ANSWERED": "Zadarma · Inbound answered",
+    "ZD_OUTGOING": "Zadarma · Outbound",
+    "ZD_CONNECTED": "Zadarma · Outbound answered",
+    "ZD_CALLBACKS": "Zadarma · Confirmed callbacks",
+    "ZD_HINT": "Counts reflect synced calls by start time. Inbound answers require an extension and exclude voicemail. Outbound answers include machine pickup. Callbacks require an explicit link to a missed call.",
+    "MAP": "Map Zadarma extensions",
+    "MAPPING_HINT": "The first mapping here also assigns past calls without an agent. Later changes apply from the time of the change. Only map a line if you know its owner.",
+    "UNMAPPED": "Unmapped extension",
+    "NO_INBOX": "Unknown inbox",
+    "MAPPING_ERROR": "Could not load or save the extension mapping. Please try again.",
+    "SAVE": "Save",
+    "EMPTY": "There are no entries to display.",
+    "RETRY": "Retry"
+  },
   "SUMMARY_REPORTS": {
     "INBOX": "Inbox",
     "AGENT": "Agent",

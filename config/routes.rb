@@ -634,6 +634,11 @@ Rails.application.routes.draw do
               get :inbox_label_matrix
               get :first_response_time_distribution
               get :outgoing_messages_count
+              get :participation, to: 'participation_reports#index'
+              get :zadarma_mappings, to: 'zadarma_calls#mappings'
+              post :zadarma_calls, to: 'zadarma_calls#create'
+              get :zadarma_extensions, to: 'zadarma_extensions#index'
+              put :zadarma_extensions, to: 'zadarma_extensions#update'
             end
           end
           resource :year_in_review, only: [:show]

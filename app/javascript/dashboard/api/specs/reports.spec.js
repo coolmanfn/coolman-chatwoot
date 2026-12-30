@@ -37,6 +37,41 @@ describe('#Reports API', () => {
       window.axios = originalAxios;
     });
 
+    it('includes the final second selected for participation reports', () => {
+      const { signal } = new AbortController();
+      reportsAPI.getParticipation({ from: 10, to: 19, type: 'agent', signal });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v2/reports/participation',
+        {
+          params: { since: 10, until: 20, group_by: 'agent' },
+          signal,
+        }
+      );
+    });
+
+    it('sends the calendar zone, interval and scope for participation trends', () => {
+      reportsAPI.getParticipationTrend({
+        from: 10,
+        to: 19,
+        type: 'inbox',
+        interval: 'week',
+        entityId: 5,
+      });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v2/reports/participation',
+        {
+          params: {
+            since: 10,
+            until: 20,
+            group_by: 'inbox',
+            interval: 'week',
+            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            entity_id: 5,
+          },
+        }
+      );
+    });
+
     it('#getAccountReports', () => {
       reportsAPI.getReports({
         metric: 'conversations_count',

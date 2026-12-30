@@ -722,6 +722,13 @@ RSpec.describe ConversationReplyMailer do
           conversation.inbox.update(business_name: 'Business Name')
         end
 
+        it 'uses the friendly name assigned to the sending agent in this inbox' do
+          message.sender.update!(inbox_identities: { conversation.inbox_id.to_s => { 'friendly_name' => 'Support' } })
+          mail = described_class.email_reply(message)
+
+          expect(mail['from'].value).to eq("Support from Business Name <#{smtp_channel.email}>")
+        end
+
         it 'renders sender name as sender and assignee and business_name not present' do
           message.update(sender_id: nil)
           conversation.update(assignee_id: nil)

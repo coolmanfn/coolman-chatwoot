@@ -77,6 +77,13 @@
           "LABEL": "Email Address",
           "PLACEHOLDER": "Please enter an email address of the agent"
         },
+        "ZADARMA": {
+          "LABEL": "Zadarma extension",
+          "PBX": "Zadarma PBX and line",
+          "HINT": "Optional. Use 1–6 digits. Clear the field to disconnect the number. Past calls keep their original agent.",
+          "ERROR": "Enter 1–6 digits or leave the field empty.",
+          "CONFLICT": "The extension is in use or the assignment changed. Refresh the agent list and try again."
+        },
         "AGENT_AVAILABILITY": {
           "LABEL": "Availability",
           "PLACEHOLDER": "Please select an availability status",

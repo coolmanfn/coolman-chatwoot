@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_30_005352) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1218,6 +1218,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.index ["attribute_key", "attribute_model", "account_id"], name: "attribute_key_model_index", unique: true
   end
 
+  create_table "custom_filter_shares", force: :cascade do |t|
+    t.bigint "custom_filter_id", null: false
+    t.bigint "account_user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_user_id"], name: "index_custom_filter_shares_on_account_user_id"
+    t.index ["custom_filter_id", "account_user_id"], name: "idx_on_custom_filter_id_account_user_id_1f6747646f", unique: true
+  end
+
   create_table "custom_filters", force: :cascade do |t|
     t.string "name", null: false
     t.integer "filter_type", default: 0, null: false
@@ -1226,6 +1235,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "shared_with_all", default: false, null: false
     t.index ["account_id"], name: "index_custom_filters_on_account_id"
     t.index ["user_id"], name: "index_custom_filters_on_user_id"
   end
@@ -1850,6 +1860,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.boolean "otp_required_for_login", default: false
     t.text "otp_backup_codes"
     t.integer "device_trust_version", default: 0, null: false
+    t.jsonb "inbox_identities", default: {}, null: false
     t.index ["email"], name: "index_users_on_email"
     t.index ["otp_required_for_login"], name: "index_users_on_otp_required_for_login"
     t.index ["otp_secret"], name: "index_users_on_otp_secret", unique: true
@@ -1885,6 +1896,39 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.boolean "open_all_day", default: false
     t.index ["account_id"], name: "index_working_hours_on_account_id"
     t.index ["inbox_id"], name: "index_working_hours_on_inbox_id"
+  end
+
+  create_table "zadarma_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "pbx_call_id", null: false
+    t.bigint "revision", null: false
+    t.datetime "started_at", null: false
+    t.string "direction", null: false
+    t.string "disposition", null: false
+    t.string "extension", default: "", null: false
+    t.bigint "inbox_id"
+    t.bigint "agent_id"
+    t.boolean "voicemail", default: false, null: false
+    t.string "callback_of"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "pbx_id", default: "default", null: false
+    t.index ["account_id", "pbx_id", "pbx_call_id"], name: "index_zadarma_calls_on_account_id_and_pbx_id_and_pbx_call_id", unique: true
+    t.index ["account_id", "started_at"], name: "index_zadarma_calls_on_account_id_and_started_at"
+  end
+
+  create_table "zadarma_extensions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "account_user_id", null: false
+    t.string "extension", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "pbx_id", default: "default", null: false
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.index ["account_id", "pbx_id", "extension", "starts_at"], name: "zadarma_extension_history"
+    t.index ["account_id", "pbx_id", "extension"], name: "unique_active_zadarma_extension", unique: true, where: "(ends_at IS NULL)"
+    t.index ["account_user_id"], name: "index_zadarma_extensions_on_account_user_id"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

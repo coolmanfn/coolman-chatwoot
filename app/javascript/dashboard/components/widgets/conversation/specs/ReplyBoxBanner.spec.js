@@ -19,6 +19,34 @@ vi.mock('dashboard/composables', () => ({
 describe('ReplyBoxBanner', () => {
   const currentUser = { id: 7 };
 
+  it('offers an unassigned ticket to the recipient of a shared folder before typing', async () => {
+    const setCurrentChatAssignee = vi.fn();
+    ConversationApi.assignAgent.mockResolvedValue({ data: currentUser });
+    const store = createStore({
+      getters: {
+        getSelectedChat: () => ({ id: 9, status: 'open', meta: {} }),
+        getCurrentUser: () => currentUser,
+        'customViews/getActiveConversationFolder': () => ({ is_owner: false }),
+      },
+      actions: { setCurrentChatAssignee },
+    });
+    const wrapper = shallowMount(ReplyBoxBanner, {
+      global: { plugins: [store], mocks: { $t: key => key } },
+    });
+    wrapper.getComponent(Banner).vm.$emit('primaryAction');
+    await flushPromises();
+    expect(ConversationApi.assignAgent).toHaveBeenCalledWith({
+      conversationId: 9,
+      agentId: currentUser.id,
+      assigneeType: 'User',
+    });
+    expect(setCurrentChatAssignee).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 9,
+      assignee: currentUser,
+      assigneeType: 'User',
+    });
+  });
+
   it.each([false, true])(
     'only updates takeover after assignment succeeds (fails: %s)',
     async requestFails => {

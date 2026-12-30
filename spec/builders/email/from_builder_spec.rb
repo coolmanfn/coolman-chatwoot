@@ -29,6 +29,15 @@ RSpec.describe Email::FromBuilder do
           expect(result).to include('support@example.com')
         end
 
+        it 'uses the inbox identity for friendly headers and respects professional mode' do
+          agent.update!(inbox_identities: { inbox.id.to_s => { 'friendly_name' => 'Support' } })
+          builder = described_class.new(inbox: inbox, message: current_message)
+          expect(builder.build).to eq("Support from #{inbox.sanitized_business_name} <support@example.com>")
+
+          inbox.professional!
+          expect(builder.build).to eq("#{inbox.sanitized_business_name} <support@example.com>")
+        end
+
         it 'uses the sender locale for the friendly name' do
           agent.update!(ui_settings: { 'locale' => 'de' })
 

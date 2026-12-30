@@ -207,21 +207,6 @@ const stripMessageFormatting = channelType => {
   state.message = stripUnsupportedMarkdown(state.message, channelType, false);
 };
 
-const handleInboxAction = ({ value, action, channelType, medium, ...rest }) => {
-  v$.value.$reset();
-  copilot.reset(false);
-
-  // Strip unsupported formatting when changing the target inbox
-  if (channelType) {
-    const newChannelType = getEffectiveChannelType(channelType, medium);
-    stripMessageFormatting(newChannelType);
-  }
-
-  emit('updateTargetInbox', { ...rest, channelType, medium });
-  showInboxesDropdown.value = false;
-  state.attachedFiles = [];
-};
-
 const removeSignatureFromMessage = () => {
   // Always remove the signature from message content when inbox/contact is removed
   // to ensure no leftover signature content remains
@@ -232,6 +217,24 @@ const removeSignatureFromMessage = () => {
       effectiveChannelType.value
     );
   }
+};
+
+const handleInboxAction = ({ value, action, channelType, medium, ...rest }) => {
+  v$.value.$reset();
+  copilot.reset(false);
+
+  if (props.targetInbox && props.sendWithSignature)
+    removeSignatureFromMessage();
+
+  // Strip unsupported formatting when changing the target inbox
+  if (channelType) {
+    const newChannelType = getEffectiveChannelType(channelType, medium);
+    stripMessageFormatting(newChannelType);
+  }
+
+  emit('updateTargetInbox', { ...rest, channelType, medium });
+  showInboxesDropdown.value = false;
+  state.attachedFiles = [];
 };
 
 const removeTargetInbox = value => {

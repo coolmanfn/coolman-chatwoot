@@ -1,9 +1,12 @@
 class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   before_action :fetch_agent, except: [:create, :index, :bulk_create]
   before_action :check_authorization
+  around_action :save_agent_with_extension, only: :update, if: -> { params[:agent]&.key?(:zadarma_extension) }
+  rescue_from Zadarma::ExtensionAssignment::Conflict, with: :extension_conflict
 
   def index
     @agents = agents
+    load_zadarma_extensions if Current.account_user.administrator?
   end
 
   def create
@@ -25,6 +28,7 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   def update
     @agent.update!(agent_params.slice(:name).compact)
     @agent.current_account_user.update!(agent_params.slice(*account_user_attributes).compact)
+    load_zadarma_extensions
   end
 
   def destroy
@@ -46,6 +50,28 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def save_agent_with_extension
+    input = params.require(:agent)
+    pbx = input.fetch(:zadarma_pbx_id, ZadarmaExtension::DEFAULT_PBX)
+    previous = input.fetch(:previous_zadarma_extension, :unspecified)
+    AccountUser.transaction do
+      assignment = Zadarma::ExtensionAssignment.new(Current.account, pbx)
+      assignment.replace!(@agent.current_account_user, input[:zadarma_extension], previous: previous)
+      yield
+    end
+  end
+
+  def extension_conflict
+    render json: { error: 'zadarma_extension_conflict' }, status: :conflict
+  end
+
+  def load_zadarma_extensions
+    lines = Current.account.zadarma_extensions.active
+    lines = lines.where(account_user_id: @agent.current_account_user.id) if @agent
+    @zadarma_pbxs = ZadarmaExtension.configured_pbxs(Current.account.id)
+    @zadarma_by_member = lines.order(:extension).pluck(:account_user_id, :pbx_id, :extension).group_by(&:first)
+  end
 
   def check_authorization
     super(User)

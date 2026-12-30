@@ -316,6 +316,7 @@ usePageCommands(() => [
         :email="currentAgent.email"
         :availability="currentAgent.availability_status"
         :custom-role-id="currentAgent.custom_role_id"
+        :zadarma-extensions="currentAgent.zadarma_extensions"
         @close="hideEditPopup"
       />
     </woot-modal>

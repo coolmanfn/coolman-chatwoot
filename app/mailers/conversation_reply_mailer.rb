@@ -108,7 +108,10 @@ class ConversationReplyMailer < ApplicationMailer
   end
 
   def custom_sender_name
-    current_message&.sender&.available_name || @agent&.available_name || I18n.t('conversations.reply.email.header.notifications')
+    sender = current_message&.sender || @agent
+    return sender.friendly_name_for(@inbox.id) || sender.available_name if sender.is_a?(User)
+
+    sender&.available_name || I18n.t('conversations.reply.email.header.notifications')
   end
 
   def business_name

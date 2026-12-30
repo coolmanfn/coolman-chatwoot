@@ -58,9 +58,7 @@ class Account < ApplicationRecord
 
   store_accessor :settings, :audio_transcriptions, :auto_resolve_label, :auto_translate, :translation_provider
   store_accessor :settings, :captain_models, :captain_features, :captain_auto_resolve_mode
-  store_accessor :settings, :reporting_timezone
-  store_accessor :settings, :keep_pending_on_bot_failure, :copilot_classic_layout
-  store_accessor :settings, :enforce_mfa
+  store_accessor :settings, :reporting_timezone, :keep_pending_on_bot_failure, :copilot_classic_layout, :enforce_mfa
   include AccountCaptainAutoResolve
 
   has_many :account_users, dependent: :destroy_async
@@ -81,6 +79,8 @@ class Account < ApplicationRecord
   has_many :csat_survey_responses, dependent: :destroy_async
   has_many :custom_attribute_definitions, dependent: :destroy_async
   has_many :custom_filters, dependent: :destroy_async
+  has_many :zadarma_calls, dependent: :destroy_async
+  has_many :zadarma_extensions, dependent: :destroy_async
   has_many :dashboard_apps, dependent: :destroy_async
   has_many :data_imports, dependent: :destroy_async
   has_many :data_exports, dependent: :destroy

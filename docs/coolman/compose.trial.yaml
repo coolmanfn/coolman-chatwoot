@@ -1,0 +1,79 @@
+# Use a dedicated Compose project and an independent trial.env file.
+x-app: &app
+  image: ${TRIAL_IMAGE:?Set TRIAL_IMAGE in trial.env}
+  pull_policy: never
+  env_file: ./trial.env
+  environment:
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    FRONTEND_URL: http://127.0.0.1:14320
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USERNAME: postgres
+    POSTGRES_DATABASE: cwtrial
+    REDIS_URL: redis://redis:6379
+    ACTIVE_STORAGE_SERVICE: local
+    DISABLE_TELEMETRY: "true"
+    ENABLE_ACCOUNT_SIGNUP: "false"
+    FORCE_SSL: "false"
+    RAILS_SERVE_STATIC_FILES: "true"
+    RAILS_LOG_TO_STDOUT: "true"
+    WEB_CONCURRENCY: "0"
+    SIDEKIQ_CONCURRENCY: "2"
+  volumes:
+    - files:/app/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: cwtrial
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a fresh database password}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "cwtrial"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate a fresh Redis password}
+    command: ["sh", "-ec", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  rails:
+    <<: *app
+    command: ["bundle", "exec", "puma", "-C", "config/puma.rb", "-b", "unix:///run/cwtrial/http.sock"]
+    volumes:
+      - files:/app/storage
+      - type: bind
+        source: ./socket
+        target: /run/cwtrial
+        bind:
+          create_host_path: false
+  sidekiq:
+    <<: *app
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  db:
+  queue:
+  files:

@@ -45,6 +45,7 @@ const buildStore = ({
   isMetaMessageSendingDisabled = false,
   uiSettings = {},
   signature = '',
+  identities = {},
   lastEmail = null,
 }) =>
   createStore({
@@ -71,7 +72,12 @@ const buildStore = ({
     },
     getters: {
       getSelectedChat: s => s.chat,
-      getCurrentUser: () => ({ id: 7, name: 'Agent', accounts: [] }),
+      getCurrentUser: () => ({
+        id: 7,
+        name: 'Agent',
+        accounts: [],
+        inbox_identities: identities,
+      }),
       getCurrentAccountId: () => 1,
       getMessageSignature: () => signature,
       getUISettings: () => uiSettings,
@@ -103,6 +109,7 @@ const mountWith = ({
   isMetaMessageSendingDisabled,
   uiSettings,
   signature,
+  identities,
   lastEmail,
 }) => {
   const store = buildStore({
@@ -114,6 +121,7 @@ const mountWith = ({
     isMetaMessageSendingDisabled,
     uiSettings,
     signature,
+    identities,
     lastEmail,
   });
   const wrapper = shallowMount(ReplyBox, {
@@ -136,6 +144,39 @@ const editor = wrapper =>
   wrapper.findComponent({ name: 'WootMessageEditor' }).props();
 
 describe('ReplyBox', () => {
+  it('keeps two email signatures and their toggles independent, falling back to the global setting', async () => {
+    const { wrapper, store } = mountWith({
+      inbox: { channel_type: 'Channel::Email' },
+      uiSettings: {
+        channel_email_signature_enabled: true,
+        inbox_2_signature_enabled: false,
+      },
+      identities: { 1: { signature: 'Sales' }, 2: { signature: 'Billing' } },
+      signature: 'Default',
+      drafts: {
+        'draft-1-REPLY': appendSignature('One', 'Default', 'Channel::Email'),
+        'draft-2-REPLY': 'Two',
+        'draft-3-REPLY': 'Three',
+      },
+    });
+    await nextTick();
+    expect(editor(wrapper).modelValue).toBe(
+      appendSignature('One', 'Sales', 'Channel::Email')
+    );
+    store.commit('selectChat', { ...REPLIABLE, id: 2, inbox_id: 2 });
+    await nextTick();
+    expect(editor(wrapper)).toMatchObject({
+      signature: 'Billing',
+      modelValue: 'Two',
+      sendWithSignature: false,
+    });
+    store.commit('selectChat', { ...REPLIABLE, id: 3, inbox_id: 3 });
+    await nextTick();
+    expect(editor(wrapper).modelValue).toBe(
+      appendSignature('Three', 'Default', 'Channel::Email')
+    );
+  });
+
   describe('Instagram incident restriction', () => {
     it('opens in note mode and restores only the private-note draft', async () => {
       const { wrapper, store } = mountWith({

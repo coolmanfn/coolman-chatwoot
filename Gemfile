@@ -57,7 +57,9 @@ gem 'aws-sdk-s3', require: false
 gem 'aws-sdk-sesv2', require: false
 gem 'azure-blob', require: false
 gem 'google-cloud-storage', '>= 1.48.0', require: false
-gem 'image_processing'
+gem 'image_processing', '~> 2.3', '>= 2.3.4'
+# ImageProcessing 2 loads the configured Active Storage backend separately.
+gem 'mini_magick', '~> 5.1', require: false
 # Rails 8.0.5.1+ requires the API that blocks untrusted libvips operations.
 gem 'ruby-vips', '~> 2.2', '>= 2.2.1', require: false
 
@@ -79,7 +81,7 @@ gem 'faraday_middleware-aws-sigv4'
 ##--- gems for server & infra configuration ---##
 gem 'dotenv-rails', '>= 3.0.0'
 gem 'foreman'
-gem 'puma', '~> 7.2', '>= 7.2.1'
+gem 'puma', '~> 7.2', '>= 7.2.4'
 gem 'vite_rails'
 # metrics on heroku
 gem 'barnes'
@@ -93,7 +95,7 @@ gem 'rails-i18n', '~> 8.0.2'
 # two-factor authentication
 gem 'devise-two-factor', '>= 5.0.0'
 # authorization
-gem 'jwt', '~> 2.10', '>= 2.10.3'
+gem 'jwt', '~> 2.10.4'
 gem 'pundit'
 
 # super admin
@@ -243,7 +245,7 @@ group :development do
   # Should install the associated chrome extension to view query logs
   gem 'meta_request', '>= 0.8.3'
 
-  gem 'tidewave'
+  gem 'tidewave', '>= 0.9.2'
 end
 
 group :test do
@@ -253,7 +255,6 @@ group :test do
   gem 'webmock'
   # test profiling
   gem 'test-prof'
-  gem 'simplecov_json_formatter', require: false
 end
 
 group :development, :test do
@@ -276,6 +277,6 @@ group :development, :test do
   gem 'rubocop-factory_bot', require: false
   gem 'seed_dump'
   gem 'shoulda-matchers'
-  gem 'simplecov', '>= 0.21', require: false
+  gem 'simplecov', '~> 1.3', '>= 1.3.3', require: false
   gem 'skooma'
 end

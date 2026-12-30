@@ -5,11 +5,13 @@ import { useAlert } from 'dashboard/composables';
 import { CONTACTS_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { vOnClickOutside } from '@vueuse/components';
 import { useTrack } from 'dashboard/composables';
+import FolderSharing from './FolderSharing.vue';
 import NextButton from 'next/button/Button.vue';
 import NextInput from 'dashboard/components-next/input/Input.vue';
 
 export default {
   components: {
+    FolderSharing,
     NextButton,
     NextInput,
   },
@@ -36,7 +38,7 @@ export default {
   },
   data() {
     return {
-      show: true,
+      sharing: { shared_with_all: false, shared_agent_ids: [] },
       name: '',
     };
   },
@@ -68,12 +70,14 @@ export default {
           name: this.name,
           filter_type: this.filterType,
           query: this.customViewsQuery,
+          ...(this.filterType === 0 ? this.sharing : {}),
         });
         this.alertMessage =
           this.filterType === 0
             ? this.$t('FILTER.CUSTOM_VIEWS.ADD.API_FOLDERS.SUCCESS_MESSAGE')
             : this.$t('FILTER.CUSTOM_VIEWS.ADD.API_SEGMENTS.SUCCESS_MESSAGE');
         this.onClose();
+        this.openLastSavedItem();
 
         useTrack(CONTACTS_EVENTS.SAVE_FILTER, {
           type: this.filterType === 0 ? 'folder' : 'segment',
@@ -81,13 +85,13 @@ export default {
       } catch (error) {
         const errorMessage = error?.message;
         this.alertMessage =
-          errorMessage || this.filterType === 0
-            ? errorMessage
-            : this.$t('FILTER.CUSTOM_VIEWS.ADD.API_SEGMENTS.ERROR_MESSAGE');
+          errorMessage ||
+          (this.filterType === 0
+            ? this.$t('FILTER.CUSTOM_VIEWS.ADD.API_FOLDERS.ERROR_MESSAGE')
+            : this.$t('FILTER.CUSTOM_VIEWS.ADD.API_SEGMENTS.ERROR_MESSAGE'));
       } finally {
         useAlert(this.alertMessage);
       }
-      this.openLastSavedItem();
     },
   },
 };
@@ -112,6 +116,7 @@ export default {
         :message-type="v$.name.$error && 'error'"
         @blur="v$.name.$touch"
       />
+      <FolderSharing v-if="filterType === 0" v-model="sharing" />
       <div class="flex flex-row justify-end w-full gap-2">
         <NextButton faded slate sm @click.prevent="onClose">
           {{ $t('FILTER.CUSTOM_VIEWS.ADD.CANCEL_BUTTON') }}

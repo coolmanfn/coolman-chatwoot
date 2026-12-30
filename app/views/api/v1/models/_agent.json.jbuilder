@@ -12,3 +12,9 @@ json.name resource.name
 json.role resource.role
 json.thumbnail resource.avatar_url
 json.custom_role_id resource.current_account_user&.custom_role_id if ChatwootApp.enterprise?
+if @zadarma_by_member
+  lines = @zadarma_by_member.fetch(resource.current_account_user.id, []).group_by(&:second)
+  numbers = (@zadarma_pbxs | lines.keys).index_with { |pbx| lines.fetch(pbx, []).map(&:last) }
+  json.zadarma_extension numbers[ZadarmaExtension::DEFAULT_PBX].first
+  json.zadarma_extensions numbers
+end

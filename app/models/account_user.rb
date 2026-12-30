@@ -32,6 +32,7 @@ class AccountUser < ApplicationRecord
   belongs_to :account
   belongs_to :user
   belongs_to :inviter, class_name: 'User', optional: true
+  has_many :custom_filter_shares, dependent: :delete_all
 
   enum :role, { agent: 0, administrator: 1 }
   enum :availability, { online: 0, offline: 1, busy: 2 }
@@ -39,6 +40,7 @@ class AccountUser < ApplicationRecord
   accepts_nested_attributes_for :account
 
   after_create_commit :notify_creation, :create_notification_setting
+  before_destroy :close_zadarma_extensions
   after_destroy :notify_deletion, :remove_user_from_account
   after_destroy_commit :close_account_streams
   after_save :update_presence_in_redis, if: :saved_change_to_availability?
@@ -73,6 +75,13 @@ class AccountUser < ApplicationRecord
   end
 
   private
+
+  def close_zadarma_extensions
+    ended_at = Time.current
+    ZadarmaExtension.active.where(account_id: account_id, account_user_id: id).find_each do |line|
+      line.update!(ends_at: ended_at)
+    end
+  end
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(AGENT_ADDED, Time.zone.now, account: account)
