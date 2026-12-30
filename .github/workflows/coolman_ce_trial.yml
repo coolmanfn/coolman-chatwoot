@@ -40,6 +40,7 @@ jobs:
           set -euo pipefail
           umask 077
           cd "$RUNNER_TEMP"
+          mkdir -m 700 socket
           cp "$GITHUB_WORKSPACE/docs/coolman/compose.trial.yaml" .
           for key in POSTGRES_PASSWORD REDIS_PASSWORD ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT SECRET_KEY_BASE; do
             printf '%s=%s\n' "$key" "$(openssl rand -hex 32)"
@@ -54,7 +55,8 @@ jobs:
           trial run --rm -T --no-deps rails bundle exec rails db:migrate
           trial run --rm -T --no-deps rails bundle exec rails db:abort_if_pending_migrations
           trial up -d --no-deps rails sidekiq
-          curl -fsS --retry 24 --retry-all-errors --retry-delay 5 http://127.0.0.1:14320/health
+          trap 'trial ps -a; trial logs --tail 40 rails sidekiq' ERR
+          curl -fsS --retry 24 --retry-all-errors --retry-delay 5 --unix-socket "$PWD/socket/http.sock" http://localhost/health
           trial exec -T rails bundle exec rails runner '
             require "sidekiq/api"
             abort unless Rails.env.production? && !ChatwootApp.enterprise?

@@ -2,7 +2,7 @@
 
 Стенд рассчитан на Community Edition, Docker Engine и Compose v2 на отдельной виртуальной машине Debian 12 или 13. Для сборки предусмотрите от 4 ядер, 12 ГБ памяти, 30 ГБ свободного места на диске с Docker и запас под копии. Используйте хранилище Docker с поддержкой слоёв, например overlay2. При VFS промежуточные слои могут занимать значительно больше места. На малом сервере собирайте образ на другой машине той же архитектуры.
 
-Проверка не требует доступа к рабочей установке. Не запускайте команды из её каталога и не подключайте рабочие тома, файлы окружения, сеть, очередь, балансировщик или сертификаты. Весь жизненный цикл стенда проходит в отдельном Compose-проекте. [Шаблон Compose](compose.trial.yaml) создаёт изолированную сеть, собственные PostgreSQL 16 с pgvector, Redis и три тома. На хост выводится только HTTP на `127.0.0.1:14320`. Веб-приложение и Sidekiq используют одинаковый образ и общий тестовый том вложений.
+Проверка не требует доступа к рабочей установке. Не запускайте команды из её каталога и не подключайте рабочие тома, файлы окружения, сеть, очередь, балансировщик или сертификаты. Весь жизненный цикл стенда проходит в отдельном Compose-проекте. [Шаблон Compose](compose.trial.yaml) создаёт изолированную сеть, собственные PostgreSQL 16 с pgvector, Redis и три тома. Puma создаёт Unix-сокет в закрытом каталоге стенда. Для браузера локальный процесс socat принимает соединения на `127.0.0.1:14320` и пересылает их в сокет. Веб-приложение и Sidekiq используют одинаковый образ и общий тестовый том вложений.
 
 ## 1. Подготовить чистый узел
 
@@ -12,7 +12,7 @@
 set -euo pipefail
 umask 077
 sudo apt-get update
-sudo apt-get install -y ca-certificates git curl openssl iproute2
+sudo apt-get install -y ca-certificates git curl openssl iproute2 socat
 docker context show
 docker info --format '{{.Name}} {{.Driver}} {{.DockerRootDir}}'
 docker compose version
@@ -64,6 +64,7 @@ docker image inspect "$TRIAL_IMAGE" --format '{{.Id}}'
 
 ```bash
 git -C src show origin/release/coolman-4.20.3-v1:docs/coolman/compose.trial.yaml > compose.trial.yaml
+mkdir -m 700 socket
 test ! -e trial.env
 {
   printf 'TRIAL_IMAGE=%s\n' "$TRIAL_IMAGE"
@@ -140,7 +141,10 @@ trial run --rm --no-deps rails bundle exec rails runner \
   'abort unless Rails.env.production? && !ChatwootApp.enterprise? && ActiveRecord::Base.connection.current_database == "cwtrial" && ActiveStorage::Blob.service.name.to_s == "local"'
 trial up -d --no-deps rails
 trial ps
-curl -fsS --retry 18 --retry-delay 5 --retry-connrefused http://127.0.0.1:14320/health
+curl -fsS --retry 18 --retry-delay 5 --retry-all-errors --unix-socket "$LAB/socket/http.sock" http://localhost/health
+socat TCP4-LISTEN:14320,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$LAB/socket/http.sock" &
+TRIAL_RELAY_PID=$!
+curl -fsS --retry 3 --retry-connrefused http://127.0.0.1:14320/health
 ```
 
 С компьютера оператора откройте SSH-туннель `ssh -N -L 14320:127.0.0.1:14320 "$TRIAL_HOST"`, где `TRIAL_HOST` указывает на тестовую машину. Откройте `http://127.0.0.1:14320`. При отсутствии ответа сначала проверьте журнал Rails и сетевую политику Docker. Не публикуйте порт наружу. Убедитесь, что браузер не отправляет данные в рабочие виджеты или аналитику. Не используйте браузерную сессию рабочей установки.
@@ -166,6 +170,6 @@ trial exec -T rails bundle exec rails runner 'require "sidekiq/api"; abort if Si
 
 ## 7. Остановить и повторить
 
-`trial stop` сохраняет контейнеры и данные. `trial down` удаляет только контейнеры и сеть этого проекта, именованные тома сохраняются. Не используйте `down -v`. Для повторения с нуля подготовьте новую VM или новый каталог, имя проекта, порт и секреты. Для отката проверки к исходному 4.20.3 восстанавливайте исходную обезличенную копию в новый комплект томов. Не выполняйте обратную миграцию поверх новых периодов владения номерами.
+Закройте браузерный доступ командой `kill "$TRIAL_RELAY_PID"` в той же сессии Bash. `trial stop` сохраняет контейнеры и данные. `trial down` удаляет только контейнеры и сеть этого проекта, именованные тома сохраняются. Не используйте `down -v`. Для повторения с нуля подготовьте новую VM или новый каталог, имя проекта, порт и секреты. Для отката проверки к исходному 4.20.3 восстанавливайте исходную обезличенную копию в новый комплект томов. Не выполняйте обратную миграцию поверх новых периодов владения номерами.
 
 Результаты стенда не разрешают переключение рабочего сервера. Отдельно изучите [порядок резервирования и отката](docker-upgrade.ru.md).
