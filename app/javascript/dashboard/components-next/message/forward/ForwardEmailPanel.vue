@@ -69,7 +69,12 @@ const {
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
 const globalConfig = useMapGetter('globalConfig/get');
-const messageSignature = useMapGetter('getMessageSignature');
+const defaultSignature = useMapGetter('getMessageSignature');
+const messageSignature = computed(
+  () =>
+    currentUser.value.inbox_identities?.[inboxId.value]?.signature ||
+    defaultSignature.value
+);
 const inboxGetter = useMapGetter('inboxes/getInbox');
 
 const inbox = computed(() => useCamelCase(inboxGetter.value(inboxId.value)));
@@ -83,7 +88,7 @@ const variables = computed(() =>
   })
 );
 const sendWithSignature = computed(() =>
-  fetchSignatureFlagFromUISettings(INBOX_TYPES.EMAIL)
+  fetchSignatureFlagFromUISettings(INBOX_TYPES.EMAIL, inboxId.value)
 );
 
 const attachmentName = ({ dataUrl }) => {

@@ -77,31 +77,10 @@ const toggleSidebarUIState = (key, uiSettings, updateUISettings) => {
   updateUISettings({ [key]: !uiSettings.value[key] });
 };
 
-/**
- * Sets the signature flag for a specific channel type in the inbox settings.
- * @param {string} channelType - The type of the channel.
- * @param {boolean} value - The value to set for the signature enabled flag.
- * @param {Function} updateUISettings - Function to update UI settings.
- */
-const setSignatureFlagForInbox = (channelType, value, updateUISettings) => {
-  if (!channelType) return;
-
-  const slugifiedChannel = slugifyChannel(channelType);
-  updateUISettings({ [`${slugifiedChannel}_signature_enabled`]: value });
-};
-
-/**
- * Fetches the signature flag for a specific channel type from UI settings.
- * @param {string} channelType - The type of the channel.
- * @param {Object} uiSettings - Reactive UI settings object.
- * @returns {boolean} The value of the signature enabled flag.
- */
-const fetchSignatureFlagFromUISettings = (channelType, uiSettings) => {
-  if (!channelType) return false;
-
-  const slugifiedChannel = slugifyChannel(channelType);
-  return uiSettings.value[`${slugifiedChannel}_signature_enabled`];
-};
+const signatureFlagKey = (channelType, inboxId) =>
+  inboxId
+    ? `inbox_${inboxId}_signature_enabled`
+    : `${slugifyChannel(channelType)}_signature_enabled`;
 
 /**
  * Checks if a specific editor hotkey is enabled.
@@ -156,10 +135,17 @@ export function useUISettings() {
     isContactSidebarItemOpen: key => !!uiSettings.value[key],
     toggleSidebarUIState: key =>
       toggleSidebarUIState(key, uiSettings, updateUISettings),
-    setSignatureFlagForInbox: (channelType, value) =>
-      setSignatureFlagForInbox(channelType, value, updateUISettings),
-    fetchSignatureFlagFromUISettings: channelType =>
-      fetchSignatureFlagFromUISettings(channelType, uiSettings),
+    setSignatureFlagForInbox: (channelType, value, inboxId) => {
+      if (!channelType) return;
+      updateUISettings({ [signatureFlagKey(channelType, inboxId)]: value });
+    },
+    fetchSignatureFlagFromUISettings: (channelType, inboxId) => {
+      if (!channelType) return false;
+      return (
+        uiSettings.value[signatureFlagKey(channelType, inboxId)] ??
+        uiSettings.value[signatureFlagKey(channelType)]
+      );
+    },
     isEditorHotKeyEnabled: key => isEditorHotKeyEnabled(key, uiSettings),
   };
 }

@@ -1,6 +1,23 @@
 module UserAttributeHelpers
   extend ActiveSupport::Concern
 
+  included do
+    validate :validate_inbox_identities, if: :will_save_change_to_inbox_identities?
+  end
+
+  def set_inbox_identity(inbox_id, identity)
+    settings = identity.stringify_keys.transform_values(&:strip).compact_blank
+    if settings.empty?
+      inbox_identities.delete(inbox_id.to_s)
+    else
+      inbox_identities[inbox_id.to_s] = settings
+    end
+  end
+
+  def friendly_name_for(inbox_id)
+    inbox_identities.dig(inbox_id.to_s, 'friendly_name').presence
+  end
+
   def available_name
     self[:display_name].presence || name
   end
@@ -49,5 +66,20 @@ module UserAttributeHelpers
     return OpenSSL::HMAC.hexdigest('sha256', hmac_key, email) if hmac_key.present?
 
     ''
+  end
+
+  private
+
+  def validate_inbox_identities
+    return if inbox_identities.is_a?(Hash) && inbox_identities.values.all? { |settings| valid_inbox_identity?(settings) }
+
+    errors.add(:inbox_identities, :invalid)
+  end
+
+  def valid_inbox_identity?(settings)
+    return false unless settings.is_a?(Hash) && settings.values.all?(String)
+
+    friendly_name = settings['friendly_name']
+    friendly_name.nil? || (friendly_name.length <= 100 && !friendly_name.match?(/[[:cntrl:]<>]/))
   end
 end

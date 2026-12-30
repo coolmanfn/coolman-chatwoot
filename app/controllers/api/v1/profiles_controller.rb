@@ -11,6 +11,8 @@ class Api::V1::ProfilesController < Api::BaseController
   def update
     return render_could_not_create_error('Invalid current password') unless current_password_verified?
 
+    return update_inbox_identity if params.require(:profile).key?(:inbox_identity)
+
     update_password! if password_params[:password].present?
 
     @user.assign_attributes(profile_params)
@@ -59,6 +61,24 @@ class Api::V1::ProfilesController < Api::BaseController
 
   def set_user
     @user = current_user
+  end
+
+  def update_inbox_identity
+    attributes = params.require(:profile).permit(inbox_identity: %i[account_id inbox_id signature friendly_name])[:inbox_identity]
+    return head :unprocessable_entity unless valid_identity_attributes?(attributes)
+
+    membership = @user.account_users.find_by!(account_id: attributes[:account_id])
+    inboxes = membership.administrator? ? membership.account.inboxes : @user.inboxes.where(account_id: membership.account_id)
+    inbox = inboxes.find(attributes[:inbox_id])
+    @user.with_lock do
+      @user.set_inbox_identity(inbox.id, attributes.slice(:signature, :friendly_name).to_h)
+      @user.save!
+    end
+  end
+
+  def valid_identity_attributes?(attributes)
+    attributes && attributes[:account_id].is_a?(Integer) && attributes[:inbox_id].is_a?(Integer) &&
+      attributes[:signature].is_a?(String) && attributes[:friendly_name].is_a?(String)
   end
 
   def update_password!

@@ -70,6 +70,7 @@ export const actions = {
       commit(types.default.SET_AGENT_UPDATING_STATUS, false);
     } catch (error) {
       commit(types.default.SET_AGENT_UPDATING_STATUS, false);
+      if (error.response) throw error;
       throw new Error(error);
     }
   },

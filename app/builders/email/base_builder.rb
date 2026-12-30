@@ -18,7 +18,10 @@ class Email::BaseBuilder
   end
 
   def custom_sender_name
-    message&.sender&.available_name || I18n.t('conversations.reply.email.header.notifications')
+    sender = message&.sender
+    return sender.friendly_name_for(inbox.id) || sender.available_name if sender.is_a?(User)
+
+    sender&.available_name || I18n.t('conversations.reply.email.header.notifications')
   end
 
   def sender_name(sender_email)

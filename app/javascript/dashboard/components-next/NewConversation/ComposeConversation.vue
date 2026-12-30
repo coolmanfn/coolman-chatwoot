@@ -69,11 +69,19 @@ const contactsUiFlags = useMapGetter('contacts/getUIFlags');
 const currentUser = useMapGetter('getCurrentUser');
 const globalConfig = useMapGetter('globalConfig/get');
 const uiFlags = useMapGetter('contactConversations/getUIFlags');
-const messageSignature = useMapGetter('getMessageSignature');
+const defaultSignature = useMapGetter('getMessageSignature');
+const messageSignature = computed(
+  () =>
+    currentUser.value.inbox_identities?.[targetInbox.value?.id]?.signature ||
+    defaultSignature.value
+);
 const inboxesList = useMapGetter('inboxes/getInboxes');
 
 const sendWithSignature = computed(() =>
-  fetchSignatureFlagFromUISettings(targetInbox.value?.channelType)
+  fetchSignatureFlagFromUISettings(
+    targetInbox.value?.channelType,
+    targetInbox.value?.id
+  )
 );
 
 const directUploadsEnabled = computed(

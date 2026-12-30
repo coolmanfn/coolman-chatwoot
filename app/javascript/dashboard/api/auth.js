@@ -38,7 +38,12 @@ export default {
     }
     return false;
   },
-  profileUpdate({ displayName, avatar, ...profileAttributes }) {
+  profileUpdate({ displayName, avatar, inboxIdentity, ...profileAttributes }) {
+    if (inboxIdentity) {
+      return axios.put(endPoints('profileUpdate').url, {
+        profile: { inbox_identity: inboxIdentity },
+      });
+    }
     const formData = new FormData();
     Object.keys(profileAttributes).forEach(key => {
       const hasValue = profileAttributes[key] === undefined;

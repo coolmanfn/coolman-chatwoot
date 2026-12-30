@@ -13,6 +13,7 @@ const props = defineProps({
   contactFilter: { type: Object, default: null },
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
+  isSharedFolder: { type: Boolean, default: false },
   activeStatus: { type: String, required: true },
   isOnExpandedLayout: { type: Boolean, required: true },
   conversationStats: { type: Object, required: true },
@@ -126,7 +127,13 @@ const toggleConversationLayout = () => {
           />
         </div>
       </template>
-      <template v-if="hasActiveFolders">
+      <span
+        v-if="isSharedFolder"
+        v-tooltip.top-end="$t('FILTER.SHARING.SHARED')"
+        class="i-lucide-users text-n-slate-11"
+        :aria-label="$t('FILTER.SHARING.SHARED')"
+      />
+      <template v-else-if="hasActiveFolders">
         <div class="relative">
           <NextButton
             id="toggleConversationFilterButton"

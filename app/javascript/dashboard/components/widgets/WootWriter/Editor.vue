@@ -17,6 +17,7 @@ import TagAgents from '../conversation/TagAgents.vue';
 import VariableList from '../conversation/VariableList.vue';
 import MacroList from '../conversation/MacroList.vue';
 import TagTools from '../conversation/TagTools.vue';
+import SignaturePreview from './SignaturePreview.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
 
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -91,6 +92,7 @@ const props = defineProps({
   enableMacros: { type: Boolean, default: false },
   variables: { type: Object, default: () => ({}) },
   signature: { type: String, default: '' },
+  sendWithSignature: { type: Boolean, default: undefined },
   // allowSignature is a kill switch, ensuring no signature methods
   // are triggered except when this flag is true
   allowSignature: { type: Boolean, default: false },
@@ -428,7 +430,10 @@ const sendWithSignature = computed(() => {
     props.channelType &&
     !props.disabled
   ) {
-    return fetchSignatureFlagFromUISettings(props.channelType);
+    return (
+      props.sendWithSignature ??
+      fetchSignatureFlagFromUISettings(props.channelType)
+    );
   }
 
   return false;
@@ -1060,6 +1065,12 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       @change="onFileChange"
     />
     <div ref="editor" class="editor-mount" />
+    <SignaturePreview
+      v-if="sendWithSignature && signature"
+      :signature="signature"
+      :body="modelValue"
+      :channel-type="effectiveChannelType"
+    />
     <slot name="footer" />
   </div>
 </template>

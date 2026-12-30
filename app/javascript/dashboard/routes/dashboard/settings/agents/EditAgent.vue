@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -34,6 +34,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  zadarmaExtensions: {
+    type: Object,
+    default: () => ({ default: [] }),
+  },
   customRoleId: {
     type: Number,
     default: null,
@@ -52,13 +56,32 @@ const agentAvailability = ref(props.availability);
 const selectedRoleId = ref(props.customRoleId || props.type);
 const agentCredentials = ref({ email: props.email });
 
+const lines = computed(() =>
+  Object.entries(props.zadarmaExtensions).flatMap(([pbx, numbers]) =>
+    (numbers.length ? numbers : ['']).map(number => ({ pbx, number }))
+  )
+);
+const lineIndex = ref(0);
+const line = computed(() => lines.value[lineIndex.value]);
+const extension = ref(line.value.number);
+const conflict = ref(false);
+const changed = computed(() => extension.value !== line.value.number);
+watch(line, value => {
+  extension.value = value.number;
+});
+watch(extension, () => {
+  conflict.value = false;
+});
+
 const rules = {
+  extension: { valid: value => !value || /^[0-9]{1,6}$/.test(value) },
   agentName: { required, minLength: minLength(1) },
   selectedRoleId: { required },
   agentAvailability: { required },
 };
 
 const v$ = useVuelidate(rules, {
+  extension,
   agentName,
   selectedRoleId,
   agentAvailability,
@@ -128,6 +151,12 @@ const editAgent = async () => {
       availability: agentAvailability.value,
     };
 
+    if (changed.value) {
+      payload.zadarma_extension = extension.value || null;
+      payload.zadarma_pbx_id = line.value.pbx;
+      payload.previous_zadarma_extension = line.value.number || null;
+    }
+
     if (selectedRole.value.name.startsWith('custom_')) {
       payload.custom_role_id = selectedRole.value.id;
     } else {
@@ -139,6 +168,10 @@ const editAgent = async () => {
     useAlert(t('AGENT_MGMT.EDIT.API.SUCCESS_MESSAGE'));
     emit('close');
   } catch (error) {
+    if (error.response?.data?.error === 'zadarma_extension_conflict') {
+      conflict.value = true;
+      return;
+    }
     useAlert(t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'));
   }
 };
@@ -166,6 +199,40 @@ const resetPassword = async () => {
             :placeholder="$t('AGENT_MGMT.EDIT.FORM.NAME.PLACEHOLDER')"
             @input="v$.agentName.$touch"
           />
+        </label>
+      </div>
+
+      <div v-if="lines.length > 1" class="w-full">
+        <label>
+          {{ $t('AGENT_MGMT.EDIT.FORM.ZADARMA.PBX') }}
+          <select v-model="lineIndex" :disabled="changed">
+            <option v-for="(entry, index) in lines" :key="index" :value="index">
+              {{ entry.pbx }} {{ entry.number }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <div class="w-full">
+        <label :class="{ error: v$.extension.$error || conflict }">
+          {{ $t('AGENT_MGMT.EDIT.FORM.ZADARMA.LABEL') }}
+          <input
+            v-model.trim="extension"
+            name="zadarma_extension"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            :aria-invalid="v$.extension.$error || conflict"
+            @input="v$.extension.$touch"
+          />
+          <span v-if="conflict" class="message" role="alert">
+            {{ $t('AGENT_MGMT.EDIT.FORM.ZADARMA.CONFLICT') }}
+          </span>
+          <span v-else-if="v$.extension.$error" class="message" role="alert">
+            {{ $t('AGENT_MGMT.EDIT.FORM.ZADARMA.ERROR') }}
+          </span>
+          <span v-else class="block text-xs text-n-slate-11">
+            {{ $t('AGENT_MGMT.EDIT.FORM.ZADARMA.HINT') }}
+          </span>
         </label>
       </div>
 

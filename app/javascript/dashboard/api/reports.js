@@ -8,6 +8,26 @@ class ReportsAPI extends ApiClient {
     super('reports', { accountScoped: true, apiVersion: 'v2' });
   }
 
+  getZadarmaExtensions() {
+    return axios.get(`${this.url}/zadarma_extensions`);
+  }
+
+  setZadarmaExtension(extension, agentId, pbxId) {
+    return axios.put(`${this.url}/zadarma_extensions`, {
+      extension,
+      ...(pbxId && { pbx_id: pbxId }),
+      agent_id: agentId,
+    });
+  }
+
+  getParticipation({ from, to, type, signal }) {
+    return axios.get(`${this.url}/participation`, {
+      // The picker returns the last second of the day. The API uses an exclusive end.
+      params: { since: from, until: to + 1, group_by: type },
+      signal,
+    });
+  }
+
   getReports({
     metric,
     from,

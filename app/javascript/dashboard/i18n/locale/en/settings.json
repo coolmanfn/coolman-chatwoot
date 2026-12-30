@@ -72,6 +72,12 @@
         "INLINE_IMAGE_WARNING": "Pasted inline images were removed. Please use the image upload button to add images to your signature."
       },
       "MESSAGE_SIGNATURE": {
+        "INBOX": "Inbox",
+        "DEFAULT": "Default signature for all inboxes",
+        "FRIENDLY_NAME": "Friendly Name",
+        "FRIENDLY_HINT": "Shown in live chat and in email headers when the inbox uses Friendly mode. Leave blank to use your profile name.",
+        "INHERIT": "Leave the signature blank to use your default. Turn it on or off in the reply editor for this inbox.",
+        "PREVIEW": "Signature preview",
         "LABEL": "Message Signature",
         "ERROR": "Message Signature cannot be empty",
         "PLACEHOLDER": "Insert your personal message signature here."

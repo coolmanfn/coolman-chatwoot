@@ -201,7 +201,7 @@ export default {
   computed: {
     ...mapGetters({
       currentChat: 'getSelectedChat',
-      messageSignature: 'getMessageSignature',
+      defaultSignature: 'getMessageSignature',
       currentUser: 'getCurrentUser',
       lastEmail: 'getLastEmailInSelectedChat',
       globalConfig: 'globalConfig/get',
@@ -457,6 +457,12 @@ export default {
         this.isATelegramChannel
       );
     },
+    messageSignature() {
+      return (
+        this.currentUser.inbox_identities?.[this.inboxId]?.signature ||
+        this.defaultSignature
+      );
+    },
     isSignatureEnabledForInbox() {
       return !this.isPrivate && this.sendWithSignature;
     },
@@ -464,7 +470,10 @@ export default {
       return !!this.messageSignature;
     },
     sendWithSignature() {
-      return this.fetchSignatureFlagFromUISettings(this.channelType);
+      return this.fetchSignatureFlagFromUISettings(
+        this.channelType,
+        this.inboxId
+      );
     },
     conversationId() {
       return this.currentChat.id;
@@ -790,9 +799,29 @@ export default {
         this.inbox?.medium || ''
       );
 
+      // A draft saved before an inbox override may still contain the default signature.
+      let body = message;
+      if (
+        this.defaultSignature &&
+        this.defaultSignature !== this.messageSignature
+      ) {
+        const suffix = appendSignature(
+          '',
+          this.defaultSignature,
+          effectiveChannelType
+        ).trim();
+        if (suffix && message.trimEnd().endsWith(suffix)) {
+          body = removeSignature(
+            message,
+            this.defaultSignature,
+            effectiveChannelType
+          );
+        }
+      }
+
       return this.sendWithSignature
-        ? appendSignature(message, this.messageSignature, effectiveChannelType)
-        : removeSignature(message, this.messageSignature, effectiveChannelType);
+        ? appendSignature(body, this.messageSignature, effectiveChannelType)
+        : removeSignature(body, this.messageSignature, effectiveChannelType);
     },
     removeFromDraft() {
       if (this.conversationIdByRoute) {
@@ -1492,6 +1521,7 @@ export default {
           enable-variables
           :variables="messageVariables"
           :signature="messageSignature"
+          :send-with-signature="sendWithSignature"
           allow-signature
           :channel-type="channelType"
           :medium="inbox.medium"

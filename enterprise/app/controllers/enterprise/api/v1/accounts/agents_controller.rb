@@ -8,6 +8,8 @@ module Enterprise::Api::V1::Accounts::AgentsController
 
   def update
     super
+    return if params[:agent]&.key?(:zadarma_extension) && !params.key?(:custom_role_id) && !params[:agent].key?(:role)
+
     associate_agent_with_custom_role
   end
 

@@ -66,7 +66,7 @@ const {
 } = useUISettings();
 
 const sendWithSignature = computed(() => {
-  return fetchSignatureFlagFromUISettings(props.channelType);
+  return fetchSignatureFlagFromUISettings(props.channelType, props.inboxId);
 });
 
 const showTwilioContentTemplates = computed(() => {
@@ -100,14 +100,18 @@ const setSignature = () => {
 };
 
 const toggleMessageSignature = () => {
-  setSignatureFlagForInbox(props.channelType, !sendWithSignature.value);
+  setSignatureFlagForInbox(
+    props.channelType,
+    !sendWithSignature.value,
+    props.inboxId
+  );
 };
 
 // Added this watch to dynamically set signature on target inbox change.
 // Only targetInbox has value and is Advance Editor(used by isEmailOrWebWidgetInbox)
 // Set the signature only if the inbox based flag is true
 watch(
-  () => props.hasSelectedInbox,
+  () => props.inboxId,
   newValue => {
     nextTick(() => {
       if (newValue && !props.voiceEnabled) setSignature();

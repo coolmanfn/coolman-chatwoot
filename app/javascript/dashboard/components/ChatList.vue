@@ -452,15 +452,22 @@ function closeAdvanceFiltersModal() {
   appliedFilter.value = [];
 }
 
-function onUpdateSavedFilter(payload, folderName) {
+async function onUpdateSavedFilter(payload, folderName, sharing) {
+  if (!activeFolder.value || activeFolder.value.is_owner === false) return;
   const transformedPayload = useSnakeCase(payload);
   const payloadData = {
-    ...unref(activeFolder),
+    id: activeFolder.value.id,
+    filter_type: activeFolder.value.filter_type,
+    ...sharing,
     name: unref(folderName),
     query: filterQueryGenerator(transformedPayload),
   };
-  store.dispatch('customViews/update', payloadData);
-  closeAdvanceFiltersModal();
+  try {
+    await store.dispatch('customViews/update', payloadData);
+    closeAdvanceFiltersModal();
+  } catch (error) {
+    useAlert(error.message || t('FILTER.SHARING.UPDATE_ERROR'));
+  }
 }
 
 function onClickOpenAddFoldersModal() {
@@ -837,6 +844,10 @@ useEmitter(CMD_SWITCH_TAB, updateAssigneeTab);
 useEmitter(CMD_MARK_UNREAD, markAsUnread);
 
 function initializeConversationList() {
+  store.dispatch(
+    'customViews/setActiveConversationFolder',
+    activeFolder.value || null
+  );
   store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
   store.dispatch('setChatStatusFilter', activeStatus.value);
@@ -910,6 +921,7 @@ watch(
 );
 
 watch(activeFolder, (newVal, oldVal) => {
+  if (newVal?.id !== oldVal?.id) closeAdvanceFiltersModal();
   if (newVal !== oldVal) {
     store.dispatch('customViews/setActiveConversationFolder', newVal || null);
   }
@@ -938,6 +950,7 @@ watch(appliedFilters, () => resetBulkActions());
       :contact-filter="appliedContactFilter"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
+      :is-shared-folder="activeFolder?.is_owner === false"
       :active-status="activeStatus"
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
@@ -1024,7 +1037,9 @@ watch(appliedFilters, () => resetBulkActions());
       to="#conversationFilterTeleportTarget"
     >
       <ConversationFilter
+        :key="activeFolder?.id"
         v-model="appliedFilter"
+        :folder="activeFolder"
         :folder-name="activeFolderName"
         :is-folder-view="hasActiveFolders"
         @apply-filter="onApplyFilter"

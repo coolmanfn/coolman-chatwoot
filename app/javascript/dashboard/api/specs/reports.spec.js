@@ -37,6 +37,18 @@ describe('#Reports API', () => {
       window.axios = originalAxios;
     });
 
+    it('includes the final second selected for participation reports', () => {
+      const { signal } = new AbortController();
+      reportsAPI.getParticipation({ from: 10, to: 19, type: 'agent', signal });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v2/reports/participation',
+        {
+          params: { since: 10, until: 20, group_by: 'agent' },
+          signal,
+        }
+      );
+    });
+
     it('#getAccountReports', () => {
       reportsAPI.getReports({
         metric: 'conversations_count',

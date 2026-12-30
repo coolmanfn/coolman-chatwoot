@@ -10,6 +10,7 @@ import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 
 import Button from 'next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import FolderSharing from './FolderSharing.vue';
 import ConditionRow from './ConditionRow.vue';
 
 const props = defineProps({
@@ -17,6 +18,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  folder: { type: Object, default: null },
   folderName: {
     type: String,
     default: '',
@@ -31,6 +33,10 @@ const filters = defineModel({
   default: [],
 });
 const folderNameLocal = ref(props.folderName);
+const sharing = ref({
+  shared_with_all: props.folder?.shared_with_all ?? false,
+  shared_agent_ids: props.folder?.shared_agent_ids ?? [],
+});
 
 const DEFAULT_FILTER = {
   attributeKey: 'status',
@@ -66,7 +72,7 @@ const isConditionsValid = () => {
 
 const updateSavedCustomViews = () => {
   if (isConditionsValid()) {
-    emit('updateFolder', filters.value, folderNameLocal.value);
+    emit('updateFolder', filters.value, folderNameLocal.value, sharing.value);
   }
 };
 
@@ -111,12 +117,13 @@ const outsideClickHandler = [
       {{ filterModalHeaderTitle }}
     </h3>
     <div v-if="props.isFolderView">
-      <div class="border-b border-n-weak pb-6">
+      <div class="grid gap-4 border-b border-n-weak pb-6">
         <Input
           v-model="folderNameLocal"
           :label="t('FILTER.FOLDER_LABEL')"
           :placeholder="t('FILTER.INPUT_PLACEHOLDER')"
         />
+        <FolderSharing v-model="sharing" />
       </div>
     </div>
     <ul class="grid gap-4 list-none min-w-0">

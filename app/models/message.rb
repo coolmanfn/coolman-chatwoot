@@ -187,16 +187,20 @@ class Message < ApplicationRecord
   end
 
   # The widget learns only that a contact sent the message, not the contact's stored details
-  def widget_sender_data
+  def widget_sender_data(sender_data = nil)
     return { type: 'contact' } if sender.is_a?(Contact)
 
-    sender.push_event_data
+    sender_data ||= sender.push_event_data
+    friendly_name = sender.friendly_name_for(inbox_id) if sender.is_a?(User)
+    friendly_name ? sender_data.merge(name: friendly_name, available_name: friendly_name) : sender_data
   end
 
   # The widget renders the whole message and forwards it to the host page, so the payload stays whole
-  # and only a contact sender loses its stored details. Pass a built push_event_data to skip building it again.
+  # Pass a built push_event_data to skip rebuilding the sender and preserve the dashboard payload.
   def widget_push_event_data(data = push_event_data)
-    sender.is_a?(Contact) ? data.merge(sender: widget_sender_data) : data
+    return data unless sender.is_a?(Contact) || sender.is_a?(User)
+
+    data.merge(sender: widget_sender_data(data[:sender]))
   end
 
   def webhook_push_event_data
