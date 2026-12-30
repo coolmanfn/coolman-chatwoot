@@ -1,6 +1,6 @@
 # CoolMan Chatwoot · 4.20.3 v1
 
-[Русский](#ru) · [English](#en) · [Docker](docs/coolman/docker-upgrade.ru.md) · [CHANGELOG](CHANGELOG.md)
+[Русский](#ru) · [English](#en) · [Docker](docs/coolman/docker-upgrade.ru.md) · [Стенд Debian](docs/coolman/debian-trial.ru.md) · [CHANGELOG](CHANGELOG.md)
 
 <a id="ru"></a>
 ## Русский
@@ -14,6 +14,8 @@
 | Диалоги → Папки | Владелец открывает каждую папку всем или выбранным сотрудникам. Получатель может назначить себе доступный тикет. Права на каналы и диалоги сохраняются. Изменять папку и управлять доступом может её владелец. |
 | Настройки → Агенты → Редактировать | Администратор может указать «Внутренний номер Zadarma» или очистить поле. Поддерживаются 1–6 цифр, включая ведущие нули. Номер уникален в паре «аккаунт и АТС». Для передачи номера сначала освободите его у предыдущего владельца. |
 | Отчёты → Участие | После импорта отображаются отвеченные входящие, все исходящие, успешные исходящие и подтверждённые перезвоны Zadarma. Неизвестные добавочные и каналы выделены отдельно. |
+
+В разделе **Динамика и итоги за период** выберите всех агентов или каналы либо одну строку, затем нажмите на карточку показателя. График можно переключать по дням, неделям и месяцам. Используется часовой пояс браузера. Неделя начинается в понедельник, неполные интервалы ограничены выбранными датами. Если два агента ответили в одном диалоге в разные дни, на графике каждого дня будет по одному диалогу. За весь период в общей карточке будет один уникальный диалог. Сравнительная таблица сохраняет все строки независимо от выбора на графике.
 
 В отчёте по агентам автором считается сотрудник, отправивший сообщение. В отчёт по каналам входят и автоматические ответы. Приватные заметки, сообщения со статусом ошибки и события голосовых вызовов исключены. Уникальные диалоги считаются отдельно в каждой строке. Один диалог может попасть к нескольким агентам.
 
@@ -35,6 +37,8 @@ CoolMan v1 builds on Chatwoot 4.20.3. The upstream version remains in `VERSION_C
 | Conversations → Folders | Share each folder with everyone or selected agents. Recipients can assign eligible conversations to themselves within existing permissions. Only the owner can edit the folder or change sharing. |
 | Settings → Agents → Edit | Administrators can enter or clear a Zadarma extension. Use 1–6 digits, including leading zeros. An extension has one active owner per account and PBX. Release a number before assigning it to another agent. |
 | Reports → Participation | Once data arrives, compare answered inbound calls, outbound attempts, connected outbound calls and confirmed callbacks. Unmapped extensions and unknown inboxes have separate rows. |
+
+Under **Trends and period totals**, select everyone or one agent or inbox. Choose a metric card to show daily, weekly or monthly bars in the browser's time zone. Weeks start on Monday. The first and last buckets are clipped to the date range. If two agents reply in the same conversation on different days, each day shows one conversation and the overall period total stays at one. The comparison table still shows all rows. A [Debian trial guide](docs/coolman/debian-trial.ru.md) is available in Russian.
 
 Agent totals follow the author of each public outgoing message. Inbox totals include automated replies. Private notes, failed messages and voice-call events are excluded. Distinct conversations are counted per row, so several agents can receive credit for the same conversation.
 

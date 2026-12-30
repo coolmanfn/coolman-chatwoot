@@ -6,6 +6,7 @@
 
 ### Для пользователей
 
+- Графики по дням, неделям и месяцам показывают динамику выбранного показателя для всех или одного агента либо канала. Уникальные диалоги за период считаются отдельным запросом. Добавлены русские переводы и [инструкция для пробного запуска на Debian](docs/coolman/debian-trial.ru.md).
 - Добавлены таблицы и графики участия по агентам и каналам с выбором периода. Отдельно считаются публичные исходящие сообщения и уникальные диалоги.
 - В профиле появились подписи по каналам с предпросмотром и Friendly Name для поддерживаемых режимов почты и виджета.
 - Папки диалогов можно открывать всем или выбранным сотрудникам. Получатель может назначить себе тикет в пределах своих прав.
@@ -14,6 +15,7 @@
 
 ### For users
 
+- View a daily, weekly or monthly trend for all agents or inboxes, or select one. Distinct period totals are computed independently. Added Russian translations and an isolated Debian trial configuration.
 - Compare outgoing message volume and distinct conversations by agent or inbox over a chosen period.
 - Preview inbox-specific signatures and use a Friendly Name in supported email and web widget modes.
 - Share individual conversation folders with everyone or selected teammates. Existing conversation permissions still govern self-assignment.
