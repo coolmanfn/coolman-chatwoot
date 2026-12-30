@@ -36,6 +36,18 @@ jobs:
             test -d /app/tmp/pids && test -w /app/tmp/pids
             test -s /app/public/vite/.vite/manifest.json && test -s /app/public/packs/js/sdk.js'
 
+      - name: Verify the Ruby bundle in the final image
+        run: |
+          docker run --rm --network none --entrypoint bundle "$TRIAL_IMAGE" exec ruby -e '
+            production = %w[addressable bootsnap crass grpc image_processing jwt nokogiri oauth2 oj omniauth puma rack rdoc websocket-driver]
+            development = %w[rack-mini-profiler simplecov tidewave]
+            active = Bundler.load.specs.to_h { |spec| [spec.name, spec.version.to_s] }
+            production.each { |name| puts "#{name} #{active.fetch(name)}" }
+            installed = Dir["/gems/ruby/*/specifications/*.gemspec"].map { |file| File.basename(file) }
+            development.each do |name|
+              abort "Unexpected #{name} in production" if installed.any? { |file| file.start_with?("#{name}-") }
+            end'
+
       - name: Upgrade a synthetic 4.20.3 database and start the app and worker
         run: |
           set -euo pipefail
@@ -62,6 +74,12 @@ jobs:
             require "sidekiq/api"
             abort unless Rails.env.production? && !ChatwootApp.enterprise?
             abort unless Account.exists?(name: "Trial fixture") && File.read("/app/storage/trial.txt") == "fixture"
+            File.open(Rails.root.join("public/ms-icon-70x70.png")) do |io|
+              blob = ActiveStorage::Blob.create_and_upload!(io: io, filename: "avatar.png", content_type: "image/png")
+              thumbnail = blob.representation(resize_to_fill: [24, 24]).processed.download
+              image = Vips::Image.new_from_buffer(thumbnail, "")
+              abort "Unexpected thumbnail size" unless [image.width, image.height] == [24, 24]
+            end
             abort unless ActiveRecord::Base.connection.current_database == "cwtrial"
             abort unless ZadarmaCall.table_exists? && ZadarmaExtension.column_names.include?("starts_at")
             abort unless 30.times.any? { Sidekiq::ProcessSet.new.size.positive? || (sleep 1; false) }'
