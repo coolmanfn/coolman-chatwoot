@@ -82,4 +82,22 @@ RSpec.describe 'Zadarma statistics', type: :request do
     expect(report('agent')).to include(include(expected.merge('id' => agent.id)))
     expect(report('inbox')).to include(include(expected.merge('id' => inbox.id)), include('unmapped' => true, 'zadarma_outgoing' => 1))
   end
+
+  it 'groups by call start, distinguishes mappings and includes confirmed callbacks and empty days' do
+    submit(disposition: 'cancel', started_at: start - 10)
+    submit(pbx_call_id: 'b' * 64, agent_id: agent.id, direction: 'outgoing', callback_of: payload[:pbx_call_id])
+    submit(pbx_call_id: 'c' * 64, direction: 'outgoing', disposition: 'busy')
+    submit(pbx_call_id: 'd' * 64, started_at: start + 1.day.to_i)
+    submit(pbx_call_id: 'e' * 64, voicemail: true)
+    query = { since: start, until: start + 3.days.to_i, interval: 'day', time_zone: 'UTC', group_by: 'agent' }
+    get "#{root}/participation", params: query, headers: admin.create_new_auth_token
+    expect(response.parsed_body['totals']).to include('zadarma_answered' => 1, 'zadarma_outgoing' => 2, 'zadarma_connected' => 1,
+                                                      'zadarma_callbacks' => 1)
+    get "#{root}/participation", params: query.merge(entity_id: agent.id), headers: admin.create_new_auth_token
+    expect(response.parsed_body['points'].pluck('zadarma_outgoing')).to eq([1, 0, 0])
+    expect(response.parsed_body['points'].pluck('zadarma_answered')).to eq([0, 0, 0])
+    get "#{root}/participation", params: query.merge(group_by: 'inbox', entity_id: inbox.id), headers: admin.create_new_auth_token
+    expect(response.parsed_body['points'].pluck('zadarma_answered')).to eq([0, 1, 0])
+    expect(response.parsed_body['points'].pluck('zadarma_callbacks')).to eq([1, 0, 0])
+  end
 end

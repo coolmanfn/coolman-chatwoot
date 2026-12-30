@@ -841,6 +841,10 @@
     }
   },
   "PARTICIPATION_REPORT": {
+    "TREND": "Trends and period totals",
+    "ALL_AGENTS": "All agents",
+    "ALL_INBOXES": "All inboxes",
+    "PERIOD_HINT": "Select a metric to see its trend in your local time. Weeks start on Monday. Only selected dates are included. Each conversation counts once per period and once per time bucket.",
     "TITLE": "Participation",
     "AGENT": "Public outgoing messages and distinct conversations by message author, across all hours.",
     "INBOX": "Public outgoing messages and distinct conversations by inbox, including automated replies, across all hours.",

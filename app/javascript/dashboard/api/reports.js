@@ -28,6 +28,20 @@ class ReportsAPI extends ApiClient {
     });
   }
 
+  getParticipationTrend({ from, to, type, interval, entityId, signal }) {
+    return axios.get(`${this.url}/participation`, {
+      params: {
+        since: from,
+        until: to + 1,
+        group_by: type,
+        interval,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        entity_id: entityId,
+      },
+      signal,
+    });
+  }
+
   getReports({
     metric,
     from,

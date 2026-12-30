@@ -1,10 +1,9 @@
 module Enterprise::V2::Reports::ParticipationBuilder
   private
 
-  def answered_call_totals
-    column = dimension == 'agent' ? :accepted_by_agent_id : :inbox_id
+  def answered_calls
     account.calls.incoming.where(created_at: range, status: %w[in_progress completed failed])
-           .where.not(accepted_by_agent_id: nil).where(answer_confirmed).group(column).count
+           .where.not(accepted_by_agent_id: nil).where(answer_confirmed)
   end
 
   # A Twilio reservation can be released without the agent joining. Match Call#answered_by_agent?.

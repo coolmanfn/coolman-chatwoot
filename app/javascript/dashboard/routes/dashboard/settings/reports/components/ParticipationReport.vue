@@ -6,6 +6,7 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
+import ParticipationTrend from './ParticipationTrend.vue';
 import ZadarmaExtensions from './ZadarmaExtensions.vue';
 
 const props = defineProps({
@@ -18,6 +19,7 @@ const { t } = useI18n();
 const { run, isPending } = useAbortableRequest();
 const rows = ref([]);
 const failed = ref(false);
+const trend = ref(null);
 const hasZadarma = computed(
   () => rows.value[0]?.zadarma_answered !== undefined
 );
@@ -76,7 +78,8 @@ const metrics = computed(() => {
 
 const load = async ({ keepMappings = false } = {}) => {
   failed.value = false;
-  if (!keepMappings) rows.value = [];
+  if (keepMappings) trend.value?.load();
+  else rows.value = [];
   try {
     await run(async signal => {
       const { data } = await ReportsAPI.getParticipation({ ...props, signal });
@@ -116,6 +119,15 @@ watch(() => [props.from, props.to, props.type], load, { immediate: true });
       "
       :agents="agents"
       @saved="load({ keepMappings: true })"
+    />
+    <ParticipationTrend
+      ref="trend"
+      :key="type"
+      :from="from"
+      :to="to"
+      :type="type"
+      :entities="agents"
+      :metrics="metrics"
     />
     <Spinner v-if="isPending" class="my-4 mx-auto text-n-brand" />
     <div v-else-if="failed" class="flex items-center gap-3 text-n-ruby-11">

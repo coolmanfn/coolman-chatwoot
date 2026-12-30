@@ -18,7 +18,10 @@ RSpec.describe V2::Reports::ParticipationBuilder do
     create(:call, **attributes, started_at: Time.current, created_at: 2.days.ago)
 
     %w[agent inbox].each do |dimension|
-      rows = described_class.new(account: account, dimension: dimension, range: range).build
+      builder = described_class.new(account: account, dimension: dimension, range: range)
+      trend = builder.trend(interval: 'day', zone: 'UTC', entity_id: nil)
+      expect(trend[:totals][:answered_calls_count]).to eq(3)
+      rows = builder.build
       expect(rows).to contain_exactly(include(answered_calls_count: 3, outgoing_messages_count: 0))
     end
   end

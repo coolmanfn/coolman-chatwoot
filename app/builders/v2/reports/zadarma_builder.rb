@@ -16,6 +16,14 @@ class V2::Reports::ZadarmaBuilder
     rows + unknown.values
   end
 
+  def trend_calls(entity_id)
+    return unless account.zadarma_calls.exists?
+    return eligible_calls unless entity_id
+
+    calls, entity = attributed_calls
+    calls.where(entity.eq(entity_id))
+  end
+
   private
 
   def eligible_calls
@@ -24,7 +32,7 @@ class V2::Reports::ZadarmaBuilder
     calls.where(direction: 'outgoing').or(answered)
   end
 
-  def grouped_calls
+  def attributed_calls
     calls = eligible_calls
     table = ZadarmaCall.arel_table
     entity = table[:inbox_id]
@@ -32,6 +40,12 @@ class V2::Reports::ZadarmaBuilder
       calls = calls.joins(*ownership_joins)
       entity = Arel::Nodes::NamedFunction.new('COALESCE', [table[:agent_id], AccountUser.arel_table[:user_id]])
     end
+    [calls, entity]
+  end
+
+  def grouped_calls
+    calls, entity = attributed_calls
+    table = ZadarmaCall.arel_table
     columns = [entity, table[:pbx_id], table[:extension], table[:direction], table[:disposition]]
     calls.group(*columns).pluck(*columns, table[:id].count, table[:callback_of].count)
   end

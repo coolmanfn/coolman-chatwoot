@@ -16,7 +16,12 @@ const render = () =>
     props: { from: 10, to: 20, type: 'inbox' },
     global: {
       mocks: { $route: { query: {} } },
-      stubs: { RouterLink: RouterLinkStub, Spinner: true, Button: true },
+      stubs: {
+        ParticipationTrend: true,
+        RouterLink: RouterLinkStub,
+        Spinner: true,
+        Button: true,
+      },
     },
   });
 
